@@ -1,0 +1,880 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sabotage à Table — Multi-Smartphones (Sans Serveur)</title>
+  <style>
+    :root {
+      --red: #8B1E24;
+      --red-dark: #681318;
+      --green: #1E5631;
+      --green-dark: #133b20;
+      --gold: #D4AF37;
+      --gold-light: #F4E8C1;
+      --cream: #FCF9F2;
+      --text: #222222;
+      --muted: #666666;
+      --card-shadow: 0 8px 24px rgba(0, 0, 0, 0.14);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: linear-gradient(160deg, var(--red-dark) 0%, var(--green-dark) 100%);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 14px;
+    }
+
+    .container {
+      max-width: 680px;
+      margin: 0 auto;
+    }
+
+    header {
+      text-align: center;
+      color: #fff;
+      padding: 12px 8px 18px;
+    }
+
+    header h1 {
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 1.85rem;
+      letter-spacing: 0.5px;
+      text-shadow: 0 2px 6px rgba(0,0,0,0.3);
+    }
+
+    header p {
+      color: var(--gold-light);
+      font-size: 0.92rem;
+      margin-top: 4px;
+    }
+
+    /* Navigation Tabs */
+    .tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .tab-btn {
+      background: rgba(255, 255, 255, 0.15);
+      color: #fff;
+      border: 1.5px solid rgba(212, 175, 55, 0.5);
+      border-radius: 12px;
+      padding: 12px 10px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .tab-btn.active {
+      background: var(--cream);
+      color: var(--red);
+      border-color: var(--gold);
+      box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+    }
+
+    .view-section {
+      display: none;
+    }
+
+    .view-section.active {
+      display: block;
+    }
+
+    .panel {
+      background: var(--cream);
+      border: 2px solid var(--gold);
+      border-radius: 16px;
+      padding: 18px;
+      margin-bottom: 16px;
+      box-shadow: var(--card-shadow);
+    }
+
+    .panel h2 {
+      font-family: Georgia, "Times New Roman", serif;
+      color: var(--red);
+      font-size: 1.2rem;
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid #e6dcc3;
+      padding-bottom: 8px;
+    }
+
+    button {
+      cursor: pointer;
+      border: none;
+      border-radius: 10px;
+      font-weight: 600;
+      font-size: 0.95rem;
+      padding: 11px 16px;
+      transition: transform 0.1s ease, opacity 0.15s ease;
+    }
+
+    button:active {
+      transform: scale(0.97);
+    }
+
+    .btn-primary {
+      background: var(--green);
+      color: #fff;
+    }
+
+    .btn-primary:hover {
+      background: var(--green-dark);
+    }
+
+    .btn-red {
+      background: var(--red);
+      color: #fff;
+    }
+
+    .btn-gold {
+      background: var(--gold);
+      color: #1f1a08;
+    }
+
+    .btn-outline {
+      background: #fff;
+      border: 1.5px solid #bbb;
+      color: #444;
+    }
+
+    .btn-sm {
+      padding: 7px 11px;
+      font-size: 0.85rem;
+      border-radius: 8px;
+    }
+
+    /* Solo Card View (On each guest's phone) */
+    .solo-card-wrapper {
+      perspective: 1000px;
+      margin: 10px 0 16px;
+    }
+
+    .playing-card {
+      background: #fff;
+      border: 3px solid var(--red);
+      border-radius: 16px;
+      padding: 22px 18px;
+      text-align: center;
+      box-shadow: 0 6px 18px rgba(0,0,0,0.08);
+      min-height: 290px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .playing-card.green-theme {
+      border-color: var(--green);
+    }
+
+    .playing-card.hidden-state {
+      background: repeating-linear-gradient(
+        45deg,
+        #8B1E24,
+        #8B1E24 12px,
+        #73171c 12px,
+        #73171c 24px
+      );
+      border-color: var(--gold);
+      color: #fff;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .card-top-row {
+      display: flex;
+      justify-content: space-between;
+      font-weight: 800;
+      font-size: 1.2rem;
+      color: var(--red);
+    }
+
+    .playing-card.green-theme .card-top-row {
+      color: var(--green);
+    }
+
+    .card-icon {
+      font-size: 3.2rem;
+      margin: 12px 0;
+    }
+
+    .card-title {
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 1.4rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: var(--red);
+      border-bottom: 1.5px solid var(--gold);
+      padding-bottom: 8px;
+      margin-bottom: 12px;
+    }
+
+    .playing-card.green-theme .card-title {
+      color: var(--green);
+    }
+
+    .card-desc {
+      font-size: 1.05rem;
+      line-height: 1.48;
+      color: #222;
+    }
+
+    .card-controls {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .personal-counter {
+      display: flex;
+      justify-content: space-around;
+      background: #fff;
+      border: 1.5px solid #e5dec9;
+      border-radius: 12px;
+      padding: 12px;
+      margin-top: 14px;
+      text-align: center;
+    }
+
+    .stat-box span {
+      display: block;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .stat-box strong {
+      font-size: 1.35rem;
+      color: var(--green);
+    }
+
+    /* Timer Section */
+    .timer-display {
+      text-align: center;
+      background: #fff;
+      border: 2px solid var(--green);
+      border-radius: 14px;
+      padding: 16px;
+    }
+
+    .timer-digits {
+      font-size: 3rem;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      color: var(--green);
+      letter-spacing: 2px;
+      margin: 6px 0 12px;
+    }
+
+    .timer-digits.warning {
+      color: #d97706;
+    }
+
+    .timer-digits.ended {
+      color: var(--red);
+      animation: pulse 1s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.45; }
+    }
+
+    .timer-controls, .preset-group {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .preset-group {
+      margin-bottom: 10px;
+    }
+
+    .preset-btn {
+      background: #eef4f0;
+      color: var(--green);
+      border: 1px solid #c5dccb;
+      padding: 6px 12px;
+      font-size: 0.85rem;
+    }
+
+    .preset-btn.active {
+      background: var(--green);
+      color: #fff;
+    }
+
+    /* Master Scoreboard */
+    .add-player-form {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    input[type="text"] {
+      flex: 1;
+      padding: 11px 13px;
+      border: 1.5px solid #ccc;
+      border-radius: 10px;
+      font-size: 1rem;
+      outline: none;
+    }
+
+    input[type="text"]:focus {
+      border-color: var(--green);
+    }
+
+    .player-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+
+    .player-card {
+      background: #fff;
+      border: 1.5px solid #e5dec9;
+      border-radius: 12px;
+      padding: 12px 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .player-info {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .rank-badge {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: var(--gold-light);
+      color: #5c4809;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.88rem;
+    }
+
+    .player-name {
+      font-weight: 700;
+      font-size: 1.05rem;
+    }
+
+    .player-score {
+      font-size: 1.15rem;
+      font-weight: 800;
+      color: var(--green);
+      background: #eef6f0;
+      padding: 4px 11px;
+      border-radius: 20px;
+    }
+
+    .player-score.negative {
+      color: var(--red);
+      background: #fdf0f1;
+    }
+
+    .player-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .deck-status {
+      font-size: 0.82rem;
+      color: var(--muted);
+      font-weight: normal;
+    }
+
+    .rules-list {
+      padding-left: 18px;
+      line-height: 1.55;
+      font-size: 0.92rem;
+      color: #333;
+    }
+
+    .rules-list li {
+      margin-bottom: 6px;
+    }
+
+    .info-banner {
+      background: #fff8e6;
+      border-left: 4px solid var(--gold);
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      color: #523e08;
+      margin-bottom: 14px;
+      line-height: 1.4;
+    }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <header>
+    <h1>🎄 Sabotage à Table 🎄</h1>
+    <p>Mode Multi-Smartphones (100 % autonome, sans serveur)</p>
+  </header>
+
+  <!-- Sélecteur de rôle sur chaque téléphone -->
+  <div class="tabs">
+    <button type="button" id="tabPlayerBtn" class="tab-btn active" onclick="switchTab('player')">
+      🃏 Ma Carte Secrète
+    </button>
+    <button type="button" id="tabMasterBtn" class="tab-btn" onclick="switchTab('master')">
+      ⏱️ Chrono & Scores
+    </button>
+  </div>
+
+  <!-- ONGLET 1 : ÉCRAN INDIVIDUEL DU JOUEUR -->
+  <div id="viewPlayer" class="view-section active">
+    <section class="panel">
+      <h2>
+        <span>🕵️ Votre mission en cours</span>
+        <span id="personalDeckInfo" class="deck-status">Paquet : 52 cartes</span>
+      </h2>
+
+      <div class="info-banner">
+        <strong>Astuce :</strong> Gardez cet onglet ouvert sur votre téléphone. Appuyez sur <em>Masquer</em> pour poser votre téléphone sur la table sans révéler votre défi !
+      </div>
+
+      <div class="solo-card-wrapper">
+        <div id="soloCardBox" class="playing-card">
+          <div class="card-top-row">
+            <span id="soloCardRank">As ♥</span>
+            <span>+1 PT</span>
+          </div>
+          <div>
+            <div id="soloCardIcon" class="card-icon">🎭</div>
+            <div id="soloCardTitle" class="card-title">Contre-sens</div>
+            <div id="soloCardDesc" class="card-desc">Chargement...</div>
+          </div>
+          <div style="font-size:0.78rem; color:#777; margin-top:14px; border-top:1px dotted #ccc; padding-top:8px;">
+            Durée recommandée : 5 à 10 minutes
+          </div>
+        </div>
+      </div>
+
+      <div class="card-controls">
+        <button type="button" id="toggleHideBtn" class="btn-outline" onclick="toggleCardVisibility()">🙈 Masquer ma carte</button>
+        <button type="button" class="btn-gold" onclick="drawNextPersonalCard(false)">🔄 Piocher une autre</button>
+      </div>
+
+      <div style="display:grid; grid-template-columns: 1fr 1fr; gap:10px; margin-top:10px;">
+        <button type="button" class="btn-primary" onclick="claimPersonalWin()">✅ Mission réussie (+1)</button>
+        <button type="button" class="btn-red" onclick="claimPersonalCaught()">🚨 Démasqué (-1)</button>
+      </div>
+
+      <div class="personal-counter">
+        <div class="stat-box">
+          <span>Mon score perso</span>
+          <strong id="personalScoreVal">0 pt</strong>
+        </div>
+        <div class="stat-box">
+          <span>Missions réussies</span>
+          <strong id="personalWinsVal">0</strong>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>📜 Règles rapides</h2>
+      <ul class="rules-list">
+        <li><strong>Objectif :</strong> Accomplissez votre défi pendant 5 à 10 min sans vous faire repérer.</li>
+        <li><strong>+1 point :</strong> Défi accompli discrètement → annoncez-le à la table et piochez une nouvelle carte.</li>
+        <li><strong>-1 point :</strong> Un invité vous démasque en nommant votre carte exacte (ou vous accusez quelqu'un à tort).</li>
+      </ul>
+    </section>
+  </div>
+
+  <!-- ONGLET 2 : MAÎTRE DU JEU (CHRONO + TABLEAU DES SCORES) -->
+  <div id="viewMaster" class="view-section">
+    <section class="panel">
+      <h2>
+        <span>⏱️ Chronomètre de table</span>
+        <span id="timerStateLabel" class="deck-status">Prêt</span>
+      </h2>
+      <div class="timer-display">
+        <div class="preset-group">
+          <button type="button" class="preset-btn active" onclick="setTimerPreset(5, this)">5 min</button>
+          <button type="button" class="preset-btn" onclick="setTimerPreset(7, this)">7 min</button>
+          <button type="button" class="preset-btn" onclick="setTimerPreset(10, this)">10 min</button>
+        </div>
+        <div id="timerDigits" class="timer-digits">05:00</div>
+        <div class="timer-controls">
+          <button type="button" class="btn-primary" id="startPauseBtn" onclick="toggleTimer()">▶ Démarrer</button>
+          <button type="button" class="btn-outline" onclick="resetTimer()">↺ Réinitialiser</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>
+        <span>🏆 Tableau des scores</span>
+        <span class="deck-status">Table complète</span>
+      </h2>
+
+      <form class="add-player-form" onsubmit="addPlayer(event)">
+        <input type="text" id="playerNameInput" placeholder="Prénom d'un invité..." maxlength="24" required />
+        <button type="submit" class="btn-primary">+ Ajouter</button>
+      </form>
+
+      <div id="playersContainer" class="player-grid"></div>
+
+      <div style="display:flex; justify-content:flex-end; margin-top:14px; padding-top:10px; border-top:1px solid #e6dcc3;">
+        <button type="button" class="btn-red btn-sm" onclick="resetScoreboard()">🗑️ Réinitialiser les scores</button>
+      </div>
+    </section>
+  </div>
+</div>
+
+<script>
+  const BASE_MISSIONS = [
+    { rank: "As", title: "Contre-sens", icon: "🎭", desc: "Contredire systématiquement la personne en face de vous, même sur des évidences, en gardant un visage totalement stoïque." },
+    { rank: "2", title: "Le Perroquet", icon: "🦜", desc: "Répéter discrètement les 3 derniers mots de chaque phrase prononcée par votre voisin de gauche." },
+    { rank: "3", title: "L'Incrédule", icon: "😱", desc: "Réagir à une anecdote banale de quelqu'un comme si c'était la révélation la plus choquante de l'année." },
+    { rank: "4", title: "Le Saboteur de Toast", icon: "🥂", desc: "Provoquer un « Tchin ! » général toutes les 3 minutes pour n'importe quel prétexte absurde." },
+    { rank: "5", title: "Le Traducteur", icon: "🔄", desc: "Reformuler les propos d'un invité en lui faisant dire exactement l'inverse (« Ah, donc tu veux dire que... »)." },
+    { rank: "6", title: "Le Décalage Horaire", icon: "⏳", desc: "Répondre à une question posée 5 minutes plus tôt comme si la conversation n'avait jamais avancé." },
+    { rank: "7", title: "L'Expert en Tout", icon: "🧐", desc: "Inventer de fausses statistiques ou anecdotes historiques très précises sur le sujet en cours, avec un aplomb total." },
+    { rank: "8", title: "Le Fixateur", icon: "👀", desc: "Fixer intensément le front ou l'oreille d'un invité lorsqu'il vous parle, jusqu'à ce qu'il se touche le visage." },
+    { rank: "9", title: "Le Voleur de Réplique", icon: "⚡", desc: "Couper la parole à quelqu'un juste avant sa chute pour finir son histoire à sa place (de préférence mal)." },
+    { rank: "10", title: "Le Suspicieux", icon: "🕵️", desc: "Plisser les yeux et répondre « C'est exactement ce que dirait quelqu'un qui cache quelque chose... » à des remarques anodines." },
+    { rank: "Valet", title: "Le Majordome Zélé", icon: "🎙️", desc: "Rester debout derrière la chaise d'un invité et commenter chacun de ses gestes à table comme un commentateur sportif." },
+    { rank: "Dame", title: "La Drama Queen", icon: "👑", desc: "Prendre personnellement une remarque générale (« Tu dis ça parce que c'est moi ? ») avant de passer à autre chose 10 secondes plus tard." },
+    { rank: "Roi", title: "Le Maître du Silence", icon: "🤫", desc: "Imposer le silence d'un geste de la main comme pour faire une grande annonce, attendre 5 secondes, puis dire une banalité absolue." }
+  ];
+
+  const SUITS = [
+    { symbol: "♥", theme: "red" },
+    { symbol: "♣", theme: "green" },
+    { symbol: "♦", theme: "red" },
+    { symbol: "♠", theme: "green" }
+  ];
+
+  // Personal phone state
+  let personalDeck = [];
+  let currentCard = null;
+  let isCardHidden = false;
+  let personalScore = 0;
+  let personalWins = 0;
+
+  // Scoreboard state (for the host phone)
+  let players = [];
+
+  // Timer variables
+  let presetMinutes = 5;
+  let remainingSeconds = 5 * 60;
+  let timerInterval = null;
+  let isRunning = false;
+
+  function buildDeck() {
+    const newDeck = [];
+    BASE_MISSIONS.forEach((m) => {
+      SUITS.forEach((s) => {
+        newDeck.push({
+          rank: m.rank,
+          suit: s.symbol,
+          theme: s.theme,
+          title: m.title,
+          icon: m.icon,
+          desc: m.desc
+        });
+      });
+    });
+    for (let i = newDeck.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [newDeck[i], newDeck[j]] = [newDeck[j], newDeck[i]];
+    }
+    return newDeck;
+  }
+
+  function saveAll() {
+    localStorage.setItem("sabotage_multi_v1", JSON.stringify({
+      personalDeck,
+      currentCard,
+      personalScore,
+      personalWins,
+      players
+    }));
+  }
+
+  function loadAll() {
+    const raw = localStorage.getItem("sabotage_multi_v1");
+    if (raw) {
+      try {
+        const data = JSON.parse(raw);
+        if (Array.isArray(data.personalDeck) && data.currentCard) {
+          personalDeck = data.personalDeck;
+          currentCard = data.currentCard;
+          personalScore = data.personalScore || 0;
+          personalWins = data.personalWins || 0;
+          players = Array.isArray(data.players) ? data.players : [];
+          return;
+        }
+      } catch (e) {}
+    }
+    personalDeck = buildDeck();
+    currentCard = personalDeck.pop();
+    personalScore = 0;
+    personalWins = 0;
+    players = [];
+    saveAll();
+  }
+
+  function switchTab(tab) {
+    document.getElementById("tabPlayerBtn").classList.toggle("active", tab === "player");
+    document.getElementById("tabMasterBtn").classList.toggle("active", tab === "master");
+    document.getElementById("viewPlayer").classList.toggle("active", tab === "player");
+    document.getElementById("viewMaster").classList.toggle("active", tab === "master");
+  }
+
+  // Personal Card Logic
+  function renderPersonalCard() {
+    document.getElementById("personalDeckInfo").textContent = `Paquet perso : ${personalDeck.length} carte${personalDeck.length > 1 ? "s" : ""}`;
+    const sign = personalScore > 0 ? "+" : "";
+    document.getElementById("personalScoreVal").textContent = `${sign}${personalScore} pt${Math.abs(personalScore) > 1 ? "s" : ""}`;
+    document.getElementById("personalWinsVal").textContent = personalWins;
+
+    const cardBox = document.getElementById("soloCardBox");
+    const hideBtn = document.getElementById("toggleHideBtn");
+
+    if (isCardHidden) {
+      cardBox.className = "playing-card hidden-state";
+      cardBox.innerHTML = `
+        <div style="font-size:3rem; margin-bottom:10px;">🎄</div>
+        <div style="font-family:Georgia, serif; font-size:1.3rem; font-weight:bold; letter-spacing:1px;">CARTE MASQUÉE</div>
+        <div style="font-size:0.88rem; color:#F4E8C1; margin-top:8px;">Appuyez sur « Révéler » pour relire votre défi</div>
+      `;
+      hideBtn.textContent = "👁️ Révéler ma carte";
+      return;
+    }
+
+    hideBtn.textContent = "🙈 Masquer ma carte";
+    cardBox.className = "playing-card" + (currentCard.theme === "green" ? " green-theme" : "");
+    cardBox.innerHTML = `
+      <div class="card-top-row">
+        <span>${currentCard.rank} ${currentCard.suit}</span>
+        <span>+1 PT</span>
+      </div>
+      <div>
+        <div class="card-icon">${currentCard.icon}</div>
+        <div class="card-title">${currentCard.title}</div>
+        <div class="card-desc">${currentCard.desc}</div>
+      </div>
+      <div style="font-size:0.78rem; color:#777; margin-top:14px; border-top:1px dotted #ccc; padding-top:8px;">
+        Durée recommandée : 5 à 10 minutes
+      </div>
+    `;
+  }
+
+  function toggleCardVisibility() {
+    isCardHidden = !isCardHidden;
+    renderPersonalCard();
+  }
+
+  function drawNextPersonalCard(skipConfirm) {
+    if (!skipConfirm && !confirm("Défausser cette carte et en piocher une nouvelle ?")) return;
+    if (personalDeck.length === 0) {
+      personalDeck = buildDeck();
+    }
+    currentCard = personalDeck.pop();
+    isCardHidden = false;
+    saveAll();
+    renderPersonalCard();
+  }
+
+  function claimPersonalWin() {
+    personalScore += 1;
+    personalWins += 1;
+    drawNextPersonalCard(true);
+  }
+
+  function claimPersonalCaught() {
+    personalScore -= 1;
+    drawNextPersonalCard(true);
+  }
+
+  // Scoreboard Logic (Host phone)
+  function addPlayer(event) {
+    event.preventDefault();
+    const input = document.getElementById("playerNameInput");
+    const name = input.value.trim();
+    if (!name) return;
+
+    players.push({
+      id: Date.now().toString() + Math.random().toString(36).slice(2, 6),
+      name: name,
+      score: 0
+    });
+    input.value = "";
+    saveAll();
+    renderScoreboard();
+  }
+
+  function updatePlayerScore(id, delta) {
+    const p = players.find((item) => item.id === id);
+    if (!p) return;
+    p.score += delta;
+    saveAll();
+    renderScoreboard();
+  }
+
+  function removePlayer(id) {
+    players = players.filter((p) => p.id !== id);
+    saveAll();
+    renderScoreboard();
+  }
+
+  function resetScoreboard() {
+    if (!confirm("Remettre le tableau des scores à zéro ?")) return;
+    players = [];
+    saveAll();
+    renderScoreboard();
+  }
+
+  function renderScoreboard() {
+    const container = document.getElementById("playersContainer");
+    if (players.length === 0) {
+      container.innerHTML = `<p style="text-align:center; color:#666; padding:12px;">Ajoutez les prénoms des invités ici pour tenir les scores de toute la table.</p>`;
+      return;
+    }
+
+    const sorted = [...players].sort((a, b) => b.score - a.score);
+    container.innerHTML = sorted.map((p, idx) => {
+      const scoreClass = p.score < 0 ? "player-score negative" : "player-score";
+      const sign = p.score > 0 ? "+" : "";
+      return `
+        <div class="player-card">
+          <div class="player-info">
+            <div class="rank-badge">${idx + 1}</div>
+            <div class="player-name">${escapeHtml(p.name)}</div>
+          </div>
+
+          <div class="${scoreClass}">${sign}${p.score} pt${Math.abs(p.score) > 1 ? "s" : ""}</div>
+
+          <div class="player-actions">
+            <button type="button" class="btn-primary btn-sm" onclick="updatePlayerScore('${p.id}', 1)">+1</button>
+            <button type="button" class="btn-red btn-sm" onclick="updatePlayerScore('${p.id}', -1)">-1</button>
+            <button type="button" class="btn-outline btn-sm" onclick="removePlayer('${p.id}')">✕</button>
+          </div>
+        </div>
+      `;
+    }).join("");
+  }
+
+  function escapeHtml(str) {
+    return str.replace(/[&<>"']/g, (m) => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+    }[m]));
+  }
+
+  // Timer Logic
+  function formatTime(sec) {
+    const m = Math.floor(sec / 60).toString().padStart(2, "0");
+    const s = (sec % 60).toString().padStart(2, "0");
+    return `${m}:${s}`;
+  }
+
+  function updateTimerDisplay() {
+    const digits = document.getElementById("timerDigits");
+    digits.textContent = formatTime(remainingSeconds);
+    digits.classList.remove("warning", "ended");
+    if (remainingSeconds === 0) {
+      digits.classList.add("ended");
+    } else if (remainingSeconds <= 30) {
+      digits.classList.add("warning");
+    }
+  }
+
+  function setTimerPreset(mins, btnEl) {
+    pauseTimer();
+    presetMinutes = mins;
+    remainingSeconds = mins * 60;
+    document.querySelectorAll(".preset-btn").forEach((b) => b.classList.remove("active"));
+    if (btnEl) btnEl.classList.add("active");
+    document.getElementById("timerStateLabel").textContent = "Prêt";
+    updateTimerDisplay();
+  }
+
+  function toggleTimer() {
+    if (isRunning) pauseTimer();
+    else startTimer();
+  }
+
+  function startTimer() {
+    if (remainingSeconds <= 0) remainingSeconds = presetMinutes * 60;
+    isRunning = true;
+    document.getElementById("startPauseBtn").textContent = "⏸ Pause";
+    document.getElementById("timerStateLabel").textContent = "En cours...";
+    timerInterval = setInterval(() => {
+      if (remainingSeconds > 0) {
+        remainingSeconds--;
+        updateTimerDisplay();
+        if (remainingSeconds === 0) {
+          pauseTimer();
+          document.getElementById("timerStateLabel").textContent = "Temps écoulé !";
+          playBell();
+        }
+      }
+    }, 1000);
+  }
+
+  function pauseTimer() {
+    isRunning = false;
+    clearInterval(timerInterval);
+    document.getElementById("startPauseBtn").textContent = "▶ Démarrer";
+    if (remainingSeconds > 0) {
+      document.getElementById("timerStateLabel").textContent = "En pause";
+    }
+  }
+
+  function resetTimer() {
+    pauseTimer();
+    remainingSeconds = presetMinutes * 60;
+    document.getElementById("timerStateLabel").textContent = "Prêt";
+    updateTimerDisplay();
+  }
+
+  function playBell() {
+    try {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(880, ctx.currentTime);
+      gain.gain.setValueAtTime(0.3, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 1.2);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start();
+      osc.stop(ctx.currentTime + 1.2);
+    } catch (e) {}
+  }
+
+  loadAll();
+  renderPersonalCard();
+  renderScoreboard();
+  updateTimerDisplay();
+</script>
+</body>
+</html>
