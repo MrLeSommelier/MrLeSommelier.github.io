@@ -4,7 +4,12 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Sabotage à Table — Jeu de Noël Multi-Smartphones</title>
-  <script src="https://unpkg.com"></script>
+    <script src="https://unpkg.com"></script>
+  <script>
+    if (typeof Peer === "undefined") {
+      document.write('<script src="https://jsdelivr.net"><\/script>');
+    }
+  </script>
   <style>
     :root {
       --red: #8B1E24;
