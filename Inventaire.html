@@ -1,0 +1,1028 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Inventaire Alsace à Quai — Décembre 2026</title>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <style>
+    :root {
+      --primary: #1e3a5f;
+      --primary-light: #2b5282;
+      --accent: #c53030;
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --text: #1a202c;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --wine: #7b1e3a;
+      --wine-bg: #fdf2f4;
+      --ok: #15803d;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: 92px;
+    }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: var(--primary);
+      color: #fff;
+      padding: 12px 14px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+    }
+    .header-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    header h1 {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 700;
+      line-height: 1.2;
+    }
+    .badge {
+      font-size: 11px;
+      background: rgba(255,255,255,0.2);
+      padding: 3px 8px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .controls {
+      margin-top: 10px;
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 8px;
+    }
+    select, input[type="search"] {
+      width: 100%;
+      padding: 9px 10px;
+      border-radius: 8px;
+      border: none;
+      font-size: 14px;
+      background: #fff;
+      color: var(--text);
+    }
+    .filter-row {
+      margin-top: 8px;
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+    }
+    .chip {
+      border: 1px solid rgba(255,255,255,0.35);
+      background: transparent;
+      color: #fff;
+      border-radius: 999px;
+      padding: 5px 11px;
+      font-size: 12px;
+      font-weight: 600;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+    .chip.active {
+      background: #fff;
+      color: var(--primary);
+      border-color: #fff;
+    }
+    main {
+      max-width: 720px;
+      margin: 0 auto;
+      padding: 12px;
+    }
+    .section-card {
+      background: var(--card);
+      border-radius: 12px;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+      margin-bottom: 14px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+    .section-header {
+      background: #eef2f6;
+      padding: 10px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--border);
+    }
+    .section-header.wine {
+      background: var(--wine-bg);
+      color: var(--wine);
+    }
+    .section-title {
+      font-weight: 700;
+      font-size: 14px;
+    }
+    .section-meta {
+      font-size: 12px;
+      font-weight: 600;
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .item-row {
+      padding: 11px 12px;
+      border-bottom: 1px solid var(--border);
+      transition: background 0.15s;
+    }
+    .item-row:last-child { border-bottom: none; }
+    .item-row.filled {
+      background: #f0fdf4;
+    }
+    .item-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .item-name {
+      font-size: 14px;
+      font-weight: 600;
+      line-height: 1.3;
+    }
+    .item-total {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--primary);
+      white-space: nowrap;
+    }
+    .item-row.filled .item-total { color: var(--ok); }
+    .input-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .field label {
+      display: block;
+      font-size: 11px;
+      color: var(--muted);
+      margin-bottom: 3px;
+      font-weight: 600;
+    }
+    .num-input {
+      width: 100%;
+      padding: 9px 10px;
+      font-size: 16px;
+      font-weight: 700;
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      text-align: center;
+      background: #fff;
+      color: var(--text);
+    }
+    .num-input:focus {
+      outline: none;
+      border-color: var(--primary);
+      background: #f8fafc;
+    }
+    .quick-btns {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+    }
+    .qbtn {
+      padding: 8px 4px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #f8fafc;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text);
+      cursor: pointer;
+    }
+    .qbtn:active {
+      transform: scale(0.96);
+      background: #e2e8f0;
+    }
+    .qbtn.plus-big {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+    .section-card.is-wine .qbtn.plus-big {
+      background: var(--wine);
+      border-color: var(--wine);
+    }
+    .qbtn.minus {
+      color: var(--accent);
+      background: #fff5f5;
+      border-color: #fed7d7;
+    }
+    .summary-bar {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 60;
+      background: #fff;
+      border-top: 1px solid var(--border);
+      box-shadow: 0 -2px 12px rgba(0,0,0,0.08);
+      padding: 10px 14px;
+    }
+    .summary-inner {
+      max-width: 720px;
+      margin: 0 auto;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    .total-block {
+      display: flex;
+      flex-direction: column;
+    }
+    .total-label {
+      font-size: 11px;
+      color: var(--muted);
+      font-weight: 600;
+    }
+    .total-val {
+      font-size: 18px;
+      font-weight: 800;
+      color: var(--primary);
+    }
+    .tva-mini {
+      font-size: 10px;
+      color: var(--muted);
+    }
+    .btn-export {
+      background: #15803d;
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      padding: 11px 14px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .btn-export:active { transform: scale(0.97); }
+    .btn-reset {
+      background: #fff;
+      color: var(--accent);
+      border: 1px solid #fecaca;
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .empty-state {
+      text-align: center;
+      padding: 30px 16px;
+      color: var(--muted);
+      font-size: 14px;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="header-top">
+    <h1>Inventaire Alsace à Quai</h1>
+    <span class="badge" id="progressBadge">0 / 294 saisis</span>
+  </div>
+  <div class="controls">
+    <select id="sectionSelect">
+      <option value="all">Toutes les sections (14)</option>
+    </select>
+    <button class="btn-reset" id="resetBtn" title="Tout effacer">Réinit.</button>
+  </div>
+  <div style="margin-top:8px;">
+    <input type="search" id="searchInput" placeholder="Rechercher un produit..." />
+  </div>
+  <div class="filter-row">
+    <button class="chip active" data-filter="all">Tous</button>
+    <button class="chip" data-filter="empty">À remplir</button>
+    <button class="chip" data-filter="filled">Déjà remplis</button>
+    <button class="chip" data-filter="wine">Vins (+6 / +12)</button>
+  </div>
+</header>
+
+<main id="appContainer"></main>
+
+<div class="summary-bar">
+  <div class="summary-inner">
+    <div class="total-block">
+      <span class="total-label">Total général HT</span>
+      <span class="total-val" id="grandTotal">0,00 €</span>
+      <span class="tva-mini" id="tvaBreakdown">5,5%: 0€ | 10%: 0€ | 20%: 0€</span>
+    </div>
+    <button class="btn-export" id="exportBtn">Exporter .xlsx</button>
+  </div>
+</div>
+
+<script>
+const SECTIONS = [
+  {
+    "id": 1,
+    "name": "1. Épicerie & Condiments",
+    "tva": "TVA 5,5%",
+    "isWine": false,
+    "items": [
+      "Sauce Chili",
+      "Poivre mignonette",
+      "Raz el hanout",
+      "Fleur de sel",
+      "Boite mais",
+      "Huile truffe noir",
+      "Lait de coco",
+      "Maggi (Litre)",
+      "Cigarettes russe",
+      "Palet breton",
+      "Pain d'épices",
+      "Oignons frit (500gr)",
+      "Noix décortiquées (Kg)",
+      "Chocolat couverture (5 kg)",
+      "Boite (Grand) mandarine",
+      "Huile de tournesol (2L)",
+      "Huile Excellence (7,5L)",
+      "Lait (Litre)",
+      "Moutarde Forte (5Kg)",
+      "Moutarde à l'Ancienne (Kg)",
+      "Moutarde Aleor seau (5Kg)",
+      "Raifort (Kg)",
+      "Vinaigre melfort (10L)",
+      "Farine T55 (Kg)",
+      "Farine Tempura (500gr)",
+      "Sucre poudre (Kg)",
+      "Sucre glace (pot)"
+    ]
+  },
+  {
+    "id": 2,
+    "name": "2. Viandes, Charcuterie & Choucroute",
+    "tva": "TVA 5,5%",
+    "isWine": false,
+    "items": [
+      "Saucisse fumée (Kg)",
+      "Lard (Kg)",
+      "Collet (Kg)",
+      "Knack Strasbourg (Kg)",
+      "Jatter fumé (Kg)",
+      "Entrecote de veau (Kg)",
+      "Entrecote de bœuf (Kg)",
+      "Magret fumé (Kg)",
+      "Lardon pour flam (Kg)",
+      "Gigot d'agneau (Kg)",
+      "Faux filet bœuf (Kg)",
+      "Foie gras canard (Kg)",
+      "Rognon de veau (Kg)",
+      "Ris de veau",
+      "Choucroute (Kg)",
+      "Fond de flammenkuche (Unité)",
+      "Crème salée pour flam (Kg)",
+      "Crème sucrée pour flam (Kg)"
+    ]
+  },
+  {
+    "id": 3,
+    "name": "3. Crèmerie & Fromages",
+    "tva": "TVA 5,5%",
+    "isWine": false,
+    "items": [
+      "Beurre 1/2 sel (Kg)",
+      "Beurre sans sel (Kg)",
+      "Beurre micro pain (Boite)",
+      "Gruyère rapé (Kg)",
+      "Conté 18 mois(Kg)",
+      "Munster AOP (Kg)",
+      "Camembert AOP (Unité)",
+      "Crème UHT 35% (Unité)",
+      "Blanc d'œuf (Litre)",
+      "Jaune d'œuf (Litre)",
+      "Crème anglaise (Unité)",
+      "Chantilly (Unité)",
+      "Fromage blanc (5Kg)"
+    ]
+  },
+  {
+    "id": 4,
+    "name": "4. Surgelés & Fruits/Légumes",
+    "tva": "TVA 5,5%",
+    "isWine": false,
+    "items": [
+      "Petit pois surgelé (Kg)",
+      "Fève surgelé (Kg)",
+      "Frites surgelé (Kg)",
+      "Oignons emmincé surgelé (Kg)",
+      "Purée surgelé (Kg)",
+      "Haricot vert surgelé (Kg)",
+      "Epinard surgelé (Kg)",
+      "Cœur d'artichaud surgelé (Kg)",
+      "Ail (Kg)",
+      "Persil (Kg)",
+      "Salade (Kg)",
+      "Tomate (Kg)",
+      "Champignons (Kg)",
+      "Ciboulette (Barquette)",
+      "Orange (Kg)",
+      "Citron (Kg)",
+      "Citron vert (Kg)",
+      "Ananas (Unité)",
+      "Pomme de terre (Kg)",
+      "Œuf (Unité)"
+    ]
+  },
+  {
+    "id": 5,
+    "name": "5. Desserts, Glaces & Sorbets",
+    "tva": "TVA 5,5%",
+    "isWine": false,
+    "items": [
+      "Kougloff - Baba",
+      "Feullantines chocolat",
+      "Glace cannelle (2,4L)",
+      "Sorbet yaourt (5L)",
+      "Sorbet (2,4L)",
+      "Glace (2,4L)",
+      "Glace enfant Haribot (Unité)",
+      "Haddock gros",
+      "Filet de lotte (Kg)",
+      "Dos cabillaud (Kg)",
+      "Filet de bar (Kg)",
+      "Filet de St-Pierre (Kg)",
+      "Dos colin (Kg)",
+      "Crevette Argentine (Kg)",
+      "Thon tataki (Kg)",
+      "Noix pétoncle (Kg)",
+      "Noix St-Jacques (Kg)",
+      "Queue crevette (Kg)",
+      "Queue de homard (Unité)",
+      "Filet saumon Ecosse LR (Kg)",
+      "Soupe de poisson (Unité)",
+      "Pate feuilleté (Kg)",
+      "Baguette à cuire (Unité)",
+      "Myrtilles (Kg)",
+      "Coulis fruits rouges (Unité)"
+    ]
+  },
+  {
+    "id": 6,
+    "name": "6. Emballages & Consommables",
+    "tva": "TVA 20%",
+    "isWine": false,
+    "items": [
+      "Boite grand noir (Unité)",
+      "Verre cocktail (Unité 100)",
+      "Barquette alu moyenne (Unité)",
+      "Barquette plastique 1400 ml (Unité)",
+      "Barquette alu petite (Unité)",
+      "Barquette bambou (Unité)",
+      "Plt traiteur (Unité)",
+      "Pot à sauce pte (Unité)",
+      "Barquette alu",
+      "Grand rince doigts (125) (Unité)",
+      "Petit rince doigts (Unité)",
+      "Pailles (100) (Unité)",
+      "Sac poubelle (250) (Unité)",
+      "Rouleaux caisse (5) (Unité)",
+      "Spray inox (Unité)",
+      "Spray javel (Unité)",
+      "Spray savon Marseille (Unité)",
+      "Bidon séchant (Unité)",
+      "Bidon lavant (Unité)",
+      "Bidon acide four (Unité)",
+      "Bidon produit vaisselle (Unité)",
+      "Bidon décapant friteuse (Unité)",
+      "Film étirable alimentaire (Unité)",
+      "Papier alu (Unité)",
+      "Rouleau sous vide (Unité)",
+      "Lessive lave linge (Unité)",
+      "Serviette papier Set RG (Unité)"
+    ]
+  },
+  {
+    "id": 7,
+    "name": "7. Jus & Softs (Pago)",
+    "tva": "TVA 10%",
+    "isWine": false,
+    "items": [
+      "Pago cocktail (Unité)",
+      "Pago tomate (Unité)",
+      "Pago pomme (Unité)",
+      "Pago orange (Unité)",
+      "Pago ananas (Unité)",
+      "Pago abricot (Unité)",
+      "Venez (Unité)",
+      "Le petit béret (Unité)"
+    ]
+  },
+  {
+    "id": 8,
+    "name": "8. Eaux & Boissons sans alcool",
+    "tva": "TVA 10%",
+    "isWine": false,
+    "items": [
+      "Bière sans alcool",
+      "Perrier bleu 50 cl",
+      "Perrier bleu 100 cl",
+      "Plancoet plate 50 cl",
+      "Plancoet plate 100 cl",
+      "Plancoet gaz 50 cl",
+      "Plancoet gaz 100 cl",
+      "Plancoet intense 33 cl",
+      "Limonade 100 cl",
+      "Coca 33 cl",
+      "Coca zero 33 cl",
+      "Orangina 25 cl",
+      "Schwepps 25 cl",
+      "Fever Tree (Unité)",
+      "Ice tea (Unité)",
+      "Sirop grenadine (Litre)",
+      "Sirop menthe (Litre)",
+      "Sirop citron clair (Litre)",
+      "Sirop citron blanc (Litre)",
+      "Sirop fraise (Litre)",
+      "Sirop pêche (Litre)",
+      "Thé - infusion (Boite)",
+      "Capsule café (50) (Boite)",
+      "Sucre buchette (500) (Boite)",
+      "Sucre canne (Litre)",
+      "Pulco citron vert (Litre)"
+    ]
+  },
+  {
+    "id": 9,
+    "name": "9. Épicerie Salée & Sauces",
+    "tva": "TVA 5,5%",
+    "isWine": false,
+    "items": [
+      "Poivron confit (Unité)",
+      "Croqu'in (Boite 80) (Unité)",
+      "Linguine (3Kg) (Unité)",
+      "Amande effilé (Kg)",
+      "Ketchup (Unité)",
+      "Concentré tomate (Unité)",
+      "Carambar paquet (Unité)",
+      "Arome vanille (Litre) (Unité)",
+      "Carpaccio truffe boc (Unité)",
+      "Confiture orange",
+      "Fond de veau gastro (Unité)",
+      "Fond de gibier (Unité)",
+      "Assos épices foie gras (Unité)",
+      "Fond de volaille (Unité)",
+      "Fond de poisson (Unité)",
+      "Trompette de la mort (Sec) (Unité)",
+      "Cèpe (Sec) (Unité)",
+      "Eclat de caramel (Unité)",
+      "Chocolat café (Unité)",
+      "Epices mexicaine (Unité)",
+      "Curry corsaire (200g) (Unité)",
+      "Poivre du monde (200g) (Unité)",
+      "Poudre marine (200g) (Unité)",
+      "Poudre du vent (200g) (Unité)",
+      "Marron étuvé (Unité)",
+      "Bâtons cannelle (Kg)"
+    ]
+  },
+  {
+    "id": 10,
+    "name": "10. Vins d'Alsace",
+    "tva": "TVA 20%",
+    "isWine": true,
+    "items": [
+      "Edelzwicker",
+      "Riesling",
+      "Gewurztraminer",
+      "Gewurztraminer Cuvée Perso",
+      "Muscat",
+      "Pinot Gris",
+      "Pinot Gris A l'Orée du bois",
+      "L'audacieux",
+      "Auxerrois Bio",
+      "Chasselas Bio",
+      "Kastelweg Bio",
+      "Gascogne Venus",
+      "Muscadet Sur Lie",
+      "Chardonnay",
+      "Chablis",
+      "Cote catalane",
+      "Menetou salon",
+      "Bleu comme la terre",
+      "Nebulo",
+      "Ventilo",
+      "Cubi blanc cuisine (10L)",
+      "Cubi rouge cuisine (10L)"
+    ]
+  },
+  {
+    "id": 11,
+    "name": "11. Spiritueux & Apéritifs",
+    "tva": "TVA 20%",
+    "isWine": false,
+    "items": [
+      "Bailey's (Bouteille)",
+      "Get 27 (Bouteille)",
+      "Menthe Pastille (Bouteille)",
+      "Gin Gordon (Bouteille)",
+      "Gin Normindia (Bouteille)",
+      "Barbade XO (Bouteille)",
+      "Rhum blanc (Cocktail) (Bouteille)",
+      "Rhum blanc Père Labat (Bouteille)",
+      "Rhum blanc Guadeloupe (Bouteille)",
+      "Divin (Bouteille)",
+      "Rhum Angustura (Bouteille)",
+      "Rhum Don Papa (Bouteille)",
+      "Rhum Dictador (Bouteille)",
+      "Rhum Diplomatico (Bouteille)",
+      "Rhum Matusalem (Bouteille)",
+      "Rhum Zacapa 23 (Bouteille)",
+      "Rhum 3 rivières Ambré (Bouteille)",
+      "Rhum Negrita (Bouteille)",
+      "Alcool crème brulée (Unité)",
+      "Vodka",
+      "Eddu (Bouteille)",
+      "JB (Bouteille)",
+      "Talisker (Bouteille)",
+      "Woodford (Bouteille)",
+      "Tokinoka (Bouteille)",
+      "Roselieur (Bouteille)",
+      "Lagavulin 16 (Bouteille)",
+      "Jack Daniel's (Bouteille)"
+    ]
+  },
+  {
+    "id": 12,
+    "name": "12. Eaux-de-vie & Digestifs",
+    "tva": "TVA 20%",
+    "isWine": false,
+    "items": [
+      "Marc de Gewurztraminer (Bouteille)",
+      "Framboise sauvage (Bouteille)",
+      "Poire Williams (Bouteille)",
+      "Mirabelle (Bouteille)",
+      "Menthe Poivrée (Bouteille)",
+      "Vieille prune (Bouteille)",
+      "SMS (Bouteille)",
+      "Picon (Bouteille)",
+      "Suze (Bouteille)",
+      "Campari (Bouteille)",
+      "Porto rouge (Bouteille)",
+      "Ricard (Litre) (Bouteille)",
+      "Martini blanc (Bouteille)",
+      "Martini rouge (Bouteille)",
+      "Martini dry (Bouteille)",
+      "Crème de cassis (Bouteille)",
+      "Crème de mûre (Bouteille)",
+      "Crème de pêche de vigne (Bouteille)",
+      "Curaçao bleu (Bouteille)",
+      "Safari",
+      "Tia Maria (Café) (Bouteille)",
+      "Grand marnier (Bouteille)",
+      "Cognac amarande (Bouteille)",
+      "Cognac fine champagne (Bouteille)",
+      "Calvados VSOP (Bouteille)",
+      "Armagnac (Bouteille)"
+    ]
+  },
+  {
+    "id": 13,
+    "name": "13. Bières & Fûts",
+    "tva": "TVA 20%",
+    "isWine": false,
+    "items": [
+      "Fut Fischer blonde (30L)",
+      "Fut Fischer noël (30L)",
+      "Fut Fischer Doreleï (20L)",
+      "Biere rouge 33cl (Unité)",
+      "Blanche Hermine 33cl (Unité)",
+      "Duchesse Anne 33cl (Unité)",
+      "Cervoise 33cl (Unité)",
+      "Telenn Du 33cl (Unité)",
+      "CO² 10Kg L2 PI"
+    ]
+  },
+  {
+    "id": 14,
+    "name": "14. Vins Rouges & Autres Vins",
+    "tva": "TVA 20%",
+    "isWine": true,
+    "items": [
+      "Insolent",
+      "Ardent",
+      "Butcher Estate",
+      "Cairanne",
+      "Fil Rouge",
+      "Irancy",
+      "Tour de By 2012",
+      "Pirate de Loire",
+      "Oiseau",
+      "Sur la crête",
+      "Pomerol",
+      "Montagne St-Emilion",
+      "Crément d'Alsace",
+      "Champagne Hazard",
+      "Proseco",
+      "Cidre Guillevic",
+      "Rosé d'Alsace",
+      "Rosé du Var",
+      "Pinot noir d'Alsace"
+    ]
+  }
+];
+const STORAGE_KEY = 'inventaire_alsace_a_quai_dec2026_v1';
+
+let state = {};
+try {
+  const saved = localStorage.getItem(STORAGE_KEY);
+  if (saved) state = JSON.parse(saved);
+} catch (e) {
+  state = {};
+}
+
+let currentSection = 'all';
+let currentFilter = 'all';
+let currentSearch = '';
+
+function saveState() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+}
+
+function keyFor(secId, idx) {
+  return `${secId}_${idx}`;
+}
+
+function parseNum(val) {
+  if (val === '' || val === null || val === undefined) return 0;
+  const normalized = String(val).replace(',', '.').replace(/[^0-9.\-]/g, '');
+  const n = parseFloat(normalized);
+  return isNaN(n) ? 0 : n;
+}
+
+function formatEur(n) {
+  return n.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
+}
+
+function initSectionSelect() {
+  const sel = document.getElementById('sectionSelect');
+  SECTIONS.forEach(sec => {
+    const opt = document.createElement('option');
+    opt.value = sec.id;
+    opt.textContent = `${sec.name} (${sec.tva})${sec.isWine ? ' 🍷' : ''}`;
+    sel.appendChild(opt);
+  });
+  sel.addEventListener('change', e => {
+    currentSection = e.target.value;
+    render();
+  });
+}
+
+function updateSummary() {
+  let total = 0;
+  let filledCount = 0;
+  let totalCount = 0;
+  const tvaTotals = { 'TVA 5,5%': 0, 'TVA 10%': 0, 'TVA 20%': 0 };
+
+  SECTIONS.forEach(sec => {
+    let secSum = 0;
+    sec.items.forEach((_, idx) => {
+      totalCount++;
+      const entry = state[keyFor(sec.id, idx)] || { qty: '', price: '' };
+      const q = parseNum(entry.qty);
+      const p = parseNum(entry.price);
+      if (q > 0 || (entry.qty !== '' && entry.qty !== undefined)) filledCount++;
+      const lineTotal = q * p;
+      secSum += lineTotal;
+    });
+    total += secSum;
+    if (tvaTotals[sec.tva] !== undefined) tvaTotals[sec.tva] += secSum;
+    const secEl = document.getElementById(`sec-total-${sec.id}`);
+    if (secEl) secEl.textContent = formatEur(secSum);
+  });
+
+  document.getElementById('progressBadge').textContent = `${filledCount} / ${totalCount} saisis`;
+  document.getElementById('grandTotal').textContent = formatEur(total);
+  document.getElementById('tvaBreakdown').textContent =
+    `5,5%: ${formatEur(tvaTotals['TVA 5,5%'])} | 10%: ${formatEur(tvaTotals['TVA 10%'])} | 20%: ${formatEur(tvaTotals['TVA 20%'])}`;
+}
+
+function updateRowDisplay(secId, idx) {
+  const k = keyFor(secId, idx);
+  const entry = state[k] || { qty: '', price: '' };
+  const q = parseNum(entry.qty);
+  const p = parseNum(entry.price);
+  const row = document.getElementById(`row-${k}`);
+  const tot = document.getElementById(`tot-${k}`);
+  if (tot) tot.textContent = formatEur(q * p);
+  if (row) {
+    if (q > 0) row.classList.add('filled');
+    else row.classList.remove('filled');
+  }
+  updateSummary();
+}
+
+function adjustQty(secId, idx, delta) {
+  const k = keyFor(secId, idx);
+  if (!state[k]) state[k] = { qty: '', price: '' };
+  const cur = parseNum(state[k].qty);
+  const next = Math.max(0, Math.round((cur + delta) * 100) / 100);
+  state[k].qty = next === 0 ? '' : String(next);
+  const inp = document.getElementById(`qty-${k}`);
+  if (inp) inp.value = state[k].qty;
+  saveState();
+  updateRowDisplay(secId, idx);
+}
+
+function render() {
+  const container = document.getElementById('appContainer');
+  container.innerHTML = '';
+  let anyRendered = false;
+
+  const qSearch = currentSearch.trim().toLowerCase();
+
+  SECTIONS.forEach(sec => {
+    if (currentSection !== 'all' && String(sec.id) !== String(currentSection)) return;
+    if (currentFilter === 'wine' && !sec.isWine) return;
+
+    const matchingItems = sec.items.map((name, idx) => ({ name, idx })).filter(item => {
+      if (qSearch && !item.name.toLowerCase().includes(qSearch)) return false;
+      const entry = state[keyFor(sec.id, item.idx)] || { qty: '' };
+      const hasQty = parseNum(entry.qty) > 0;
+      if (currentFilter === 'filled' && !hasQty) return false;
+      if (currentFilter === 'empty' && hasQty) return false;
+      return true;
+    });
+
+    if (matchingItems.length === 0) return;
+    anyRendered = true;
+
+    const card = document.createElement('section');
+    card.className = 'section-card' + (sec.isWine ? ' is-wine' : '');
+
+    const header = document.createElement('div');
+    header.className = 'section-header' + (sec.isWine ? ' wine' : '');
+    header.innerHTML = `
+      <span class="section-title">${sec.name}${sec.isWine ? ' (Vins)' : ''}</span>
+      <span class="section-meta">
+        <span>${sec.tva}</span>
+        <span id="sec-total-${sec.id}">0,00 €</span>
+      </span>
+    `;
+    card.appendChild(header);
+
+    const step1 = sec.isWine ? 6 : 5;
+    const step2 = sec.isWine ? 12 : 10;
+
+    matchingItems.forEach(({ name, idx }) => {
+      const k = keyFor(sec.id, idx);
+      const entry = state[k] || { qty: '', price: '' };
+      const qVal = parseNum(entry.qty);
+      const pVal = parseNum(entry.price);
+
+      const row = document.createElement('div');
+      row.id = `row-${k}`;
+      row.className = 'item-row' + (qVal > 0 ? ' filled' : '');
+      row.innerHTML = `
+        <div class="item-top">
+          <div class="item-name">${name}</div>
+          <div class="item-total" id="tot-${k}">${formatEur(qVal * pVal)}</div>
+        </div>
+        <div class="input-grid">
+          <div class="field">
+            <label>Quantité</label>
+            <input type="text" inputmode="decimal" pattern="[0-9.,]*" class="num-input"
+              id="qty-${k}" value="${entry.qty}" placeholder="0" autocomplete="off" />
+          </div>
+          <div class="field">
+            <label>Prix Unitaire (€)</label>
+            <input type="text" inputmode="decimal" pattern="[0-9.,]*" class="num-input"
+              id="price-${k}" value="${entry.price}" placeholder="0.00" autocomplete="off" />
+          </div>
+        </div>
+        <div class="quick-btns">
+          <button type="button" class="qbtn minus" data-sec="${sec.id}" data-idx="${idx}" data-delta="-1">-1</button>
+          <button type="button" class="qbtn" data-sec="${sec.id}" data-idx="${idx}" data-delta="1">+1</button>
+          <button type="button" class="qbtn plus-big" data-sec="${sec.id}" data-idx="${idx}" data-delta="${step1}">+${step1}</button>
+          <button type="button" class="qbtn plus-big" data-sec="${sec.id}" data-idx="${idx}" data-delta="${step2}">+${step2}</button>
+        </div>
+      `;
+
+      const qtyInp = row.querySelector(`#qty-${k}`);
+      const priceInp = row.querySelector(`#price-${k}`);
+
+      qtyInp.addEventListener('input', e => {
+        if (!state[k]) state[k] = { qty: '', price: '' };
+        state[k].qty = e.target.value;
+        saveState();
+        updateRowDisplay(sec.id, idx);
+      });
+      priceInp.addEventListener('input', e => {
+        if (!state[k]) state[k] = { qty: '', price: '' };
+        state[k].price = e.target.value;
+        saveState();
+        updateRowDisplay(sec.id, idx);
+      });
+
+      row.querySelectorAll('.qbtn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          adjustQty(sec.id, idx, parseInt(btn.dataset.delta, 10));
+        });
+      });
+
+      card.appendChild(row);
+    });
+
+    container.appendChild(card);
+  });
+
+  if (!anyRendered) {
+    container.innerHTML = '<div class="empty-state">Aucun produit ne correspond à votre filtre.</div>';
+  }
+
+  updateSummary();
+}
+
+function exportXLSX() {
+  if (typeof XLSX === 'undefined') {
+    alert("Le module d'export Excel n'a pas pu être chargé (vérifiez votre connexion internet).");
+    return;
+  }
+  const aoa = [];
+  const merges = [];
+  aoa.push(['Cuisine Inventaire Décembre 2026', '', '', '', 'Document confidentiel exclusivement à usage interne']);
+
+  let excelRow = 2; // 1-indexed for formulas
+  SECTIONS.forEach((sec) => {
+    aoa.push([sec.tva, '', '', '', 'Document confidentiel exclusivement à usage interne']);
+    excelRow++;
+    aoa.push(['Produits', 'Quantités', 'Prix Unitaire', 'Total', '']);
+    excelRow++;
+    const startRow = excelRow;
+    sec.items.forEach((name, idx) => {
+      const entry = state[keyFor(sec.id, idx)] || { qty: '', price: '' };
+      const q = entry.qty === '' ? '' : parseNum(entry.qty);
+      const p = entry.price === '' ? '' : parseNum(entry.price);
+      aoa.push([name, q, p, { f: `B${excelRow}*C${excelRow}`, t: 'n' }, '']);
+      excelRow++;
+    });
+    const endRow = excelRow - 1;
+    aoa.push(['Total', '', '', { f: `SUM(D${startRow}:D${endRow})`, t: 'n' }, '']);
+    excelRow++;
+  });
+
+  const ws = XLSX.utils.aoa_to_sheet(aoa);
+  ws['!cols'] = [
+    { wch: 38 },
+    { wch: 14 },
+    { wch: 16 },
+    { wch: 16 },
+    { wch: 48 }
+  ];
+
+  // Format numeric currency cells
+  Object.keys(ws).forEach(addr => {
+    if (addr.startsWith('!')) return;
+    if (addr.startsWith('C') || addr.startsWith('D')) {
+      const cell = ws[addr];
+      if (cell && (cell.t === 'n' || cell.f)) {
+        cell.z = '#,##0.00 "€"';
+      }
+    }
+  });
+
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'Inventaire Décembre 2026');
+  XLSX.writeFile(wb, 'Inventaire_Décembre_2026_Alsace_à_Quai_Rempli.xlsx');
+}
+
+initSectionSelect();
+
+document.getElementById('searchInput').addEventListener('input', e => {
+  currentSearch = e.target.value;
+  render();
+});
+
+document.querySelectorAll('.chip').forEach(chip => {
+  chip.addEventListener('click', () => {
+    document.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+    chip.classList.add('active');
+    currentFilter = chip.dataset.filter;
+    render();
+  });
+});
+
+document.getElementById('resetBtn').addEventListener('click', () => {
+  if (confirm('Voulez-vous vraiment effacer toutes les quantités et prix saisis ?')) {
+    state = {};
+    saveState();
+    render();
+  }
+});
+
+document.getElementById('exportBtn').addEventListener('click', exportXLSX);
+
+render();
+</script>
+</body>
+</html>
