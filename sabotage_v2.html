@@ -1,0 +1,1264 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Sabotage à Table — Jeu de Noël Multijoueur</title>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<style>
+  :root {
+    --red: #9b1c1c;
+    --red-dark: #741212;
+    --green: #14532d;
+    --green-light: #166534;
+    --gold: #d97706;
+    --gold-light: #fef3c7;
+    --cream: #fffdf9;
+    --text: #1f2937;
+    --muted: #6b7280;
+    --border: #e5e7eb;
+    --card-bg: #ffffff;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: linear-gradient(160deg, #14532d 0%, #0f3d21 100%);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 12px;
+  }
+  .container {
+    max-width: 540px;
+    margin: 0 auto;
+    padding-bottom: 40px;
+  }
+  header {
+    text-align: center;
+    color: #fff;
+    padding: 12px 0 18px;
+  }
+  header h1 {
+    margin: 0;
+    font-size: 1.65rem;
+    letter-spacing: 0.5px;
+    text-shadow: 0 2px 4px rgba(0,0,0,0.3);
+  }
+  header p {
+    margin: 4px 0 0;
+    font-size: 0.9rem;
+    color: #fde68a;
+  }
+  .panel {
+    background: var(--cream);
+    border-radius: 16px;
+    padding: 18px;
+    margin-bottom: 14px;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.22);
+    border: 1px solid rgba(255,255,255,0.4);
+  }
+  .panel h2 {
+    margin: 0 0 12px;
+    font-size: 1.15rem;
+    color: var(--red);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .badge {
+    background: var(--gold-light);
+    color: #92400e;
+    font-size: 0.78rem;
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-weight: 700;
+  }
+  input[type="text"] {
+    width: 100%;
+    padding: 12px 14px;
+    border-radius: 10px;
+    border: 2px solid var(--border);
+    font-size: 1rem;
+    margin-bottom: 10px;
+    outline: none;
+    background: #fff;
+  }
+  input[type="text"]:focus {
+    border-color: var(--gold);
+  }
+  .code-input {
+    text-transform: uppercase;
+    letter-spacing: 4px;
+    font-weight: 800;
+    text-align: center;
+    font-size: 1.3rem !important;
+  }
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    width: 100%;
+    padding: 12px 16px;
+    border-radius: 11px;
+    border: none;
+    font-size: 0.98rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: transform 0.08s ease, opacity 0.15s ease;
+  }
+  .btn:active { transform: scale(0.98); }
+  .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+  .btn-red { background: var(--red); color: #fff; }
+  .btn-green { background: var(--green); color: #fff; }
+  .btn-gold { background: var(--gold); color: #fff; }
+  .btn-outline {
+    background: #fff;
+    color: var(--text);
+    border: 2px solid var(--border);
+  }
+  .btn-sm {
+    padding: 8px 12px;
+    font-size: 0.85rem;
+    border-radius: 9px;
+  }
+  .divider {
+    text-align: center;
+    margin: 16px 0;
+    position: relative;
+    color: var(--muted);
+    font-size: 0.85rem;
+    font-weight: 600;
+  }
+  .divider::before, .divider::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    width: 38%;
+    height: 1px;
+    background: var(--border);
+  }
+  .divider::before { left: 0; }
+  .divider::after { right: 0; }
+
+  /* Room Header & Share Bar */
+  .room-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: #fef3c7;
+    border: 1px solid #fcd34d;
+    padding: 10px 14px;
+    border-radius: 12px;
+    margin-bottom: 12px;
+    gap: 8px;
+  }
+  .room-code-display {
+    font-size: 1.25rem;
+    font-weight: 900;
+    letter-spacing: 3px;
+    color: var(--red);
+  }
+  .share-actions {
+    display: flex;
+    gap: 6px;
+  }
+
+  /* Secret Mission Card */
+  .secret-card {
+    background: linear-gradient(145deg, #fffbeb 0%, #fef3c7 100%);
+    border: 2px solid var(--gold);
+    border-radius: 14px;
+    padding: 18px;
+    text-align: center;
+    position: relative;
+  }
+  .card-suit {
+    font-size: 0.82rem;
+    font-weight: 700;
+    color: #92400e;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+  .card-title {
+    font-size: 1.45rem;
+    font-weight: 900;
+    color: var(--red);
+    margin: 6px 0 10px;
+  }
+  .card-desc {
+    font-size: 1rem;
+    line-height: 1.45;
+    color: #1f2937;
+    margin: 0 0 14px;
+  }
+  .card-masked {
+    background: repeating-linear-gradient(
+      45deg,
+      #7f1d1d,
+      #7f1d1d 10px,
+      #991b1b 10px,
+      #991b1b 20px
+    );
+    color: #fff;
+    border-radius: 14px;
+    padding: 34px 18px;
+    text-align: center;
+    border: 2px solid #fcd34d;
+  }
+  .card-masked p {
+    margin: 0 0 14px;
+    font-weight: 700;
+    font-size: 1.05rem;
+  }
+
+  /* Validation Banner */
+  .validation-alert {
+    background: #eff6ff;
+    border: 2px solid #3b82f6;
+    border-radius: 14px;
+    padding: 14px;
+    margin-bottom: 14px;
+    animation: pulseBorder 2s infinite;
+  }
+  @keyframes pulseBorder {
+    0%, 100% { border-color: #3b82f6; }
+    50% { border-color: #93c5fd; }
+  }
+  .validation-alert h3 {
+    margin: 0 0 6px;
+    font-size: 1rem;
+    color: #1d4ed8;
+  }
+  .validation-alert p {
+    margin: 0 0 10px;
+    font-size: 0.92rem;
+  }
+  .validation-card-preview {
+    background: #fff;
+    border: 1px solid #bfdbfe;
+    border-radius: 10px;
+    padding: 10px;
+    margin-bottom: 10px;
+    font-size: 0.88rem;
+  }
+  .btn-row {
+    display: flex;
+    gap: 8px;
+  }
+
+  /* Pending status box */
+  .pending-box {
+    background: #fff7ed;
+    border: 1px dashed #f97316;
+    color: #9a3412;
+    padding: 12px;
+    border-radius: 11px;
+    font-size: 0.9rem;
+    text-align: center;
+    margin-top: 10px;
+    font-weight: 600;
+  }
+
+  /* Scoreboard */
+  .score-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 11px 12px;
+    border-radius: 11px;
+    background: #fff;
+    border: 1px solid var(--border);
+    margin-bottom: 8px;
+  }
+  .score-row.me {
+    border: 2px solid var(--green);
+    background: #f0fdf4;
+  }
+  .player-info {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .rank-badge {
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background: #f3f4f6;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 800;
+    font-size: 0.85rem;
+  }
+  .rank-1 { background: #fef08a; color: #854d0e; }
+  .player-name {
+    font-weight: 700;
+    font-size: 1rem;
+  }
+  .player-sub {
+    font-size: 0.78rem;
+    color: var(--muted);
+  }
+  .player-score {
+    font-size: 1.25rem;
+    font-weight: 900;
+    color: var(--green);
+    min-width: 54px;
+    text-align: right;
+  }
+  .player-score.negative { color: var(--red); }
+
+  /* Timer */
+  .timer-box {
+    text-align: center;
+    padding: 8px 0;
+  }
+  .timer-display {
+    font-size: 2.5rem;
+    font-weight: 900;
+    font-variant-numeric: tabular-nums;
+    color: var(--green);
+    margin: 4px 0 12px;
+  }
+  .timer-display.urgent {
+    color: var(--red);
+    animation: blink 1s infinite;
+  }
+  @keyframes blink {
+    50% { opacity: 0.45; }
+  }
+  .preset-row {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 10px;
+  }
+
+  /* Rules collapsible */
+  details {
+    background: #fff;
+    border-radius: 12px;
+    padding: 12px 14px;
+    border: 1px solid var(--border);
+    font-size: 0.9rem;
+  }
+  summary {
+    font-weight: 700;
+    cursor: pointer;
+    color: var(--green);
+  }
+  details ul {
+    margin: 10px 0 0;
+    padding-left: 18px;
+    line-height: 1.5;
+  }
+
+  .status-dot {
+    display: inline-block;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: #22c55e;
+    margin-right: 5px;
+  }
+  .status-dot.offline { background: #ef4444; }
+  .toast {
+    position: fixed;
+    bottom: 18px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: #111827;
+    color: #fff;
+    padding: 10px 18px;
+    border-radius: 999px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    z-index: 999;
+    box-shadow: 0 6px 18px rgba(0,0,0,0.3);
+    display: none;
+  }
+  .hidden { display: none !important; }
+  .invite-banner {
+    background: #dcfce7;
+    border: 1px solid #86efac;
+    color: #166534;
+    padding: 10px 12px;
+    border-radius: 10px;
+    font-size: 0.88rem;
+    font-weight: 600;
+    margin-bottom: 12px;
+    text-align: center;
+  }
+  .resume-banner {
+    background: #fef3c7;
+    border: 2px solid #f59e0b;
+    padding: 12px;
+    border-radius: 12px;
+    margin-bottom: 14px;
+    text-align: center;
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <h1>🎄 Sabotage à Table</h1>
+    <p>52 cartes secrètes • Validation par les autres joueurs</p>
+  </header>
+
+  <!-- LOBBY VIEW -->
+  <div id="lobbyView">
+    <div id="resumeBanner" class="resume-banner hidden">
+      <div style="font-weight:800; color:#92400e; margin-bottom:6px;">Partie précédente détectée</div>
+      <div id="resumeDetails" style="font-size:0.85rem; margin-bottom:10px;"></div>
+      <div class="btn-row">
+        <button class="btn btn-gold btn-sm" onclick="resumeSavedGame()">Reprendre la partie</button>
+        <button class="btn btn-outline btn-sm" onclick="clearSavedGame()">Nouvelle partie</button>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>Rejoindre ou créer une table</h2>
+      <div id="inviteBanner" class="invite-banner hidden">
+        Table <strong id="inviteCodeText"></strong> détectée ! Entrez votre prénom pour rejoindre.
+      </div>
+
+      <label style="font-size:0.85rem; font-weight:700; display:block; margin-bottom:4px;">Votre prénom</label>
+      <input type="text" id="playerNameInput" placeholder="Ex : Camille" maxlength="20">
+
+      <div id="joinSection">
+        <label style="font-size:0.85rem; font-weight:700; display:block; margin-bottom:4px;">Code de la table (4 lettres)</label>
+        <input type="text" id="roomCodeInput" class="code-input" placeholder="NOEL" maxlength="4">
+        <button class="btn btn-green" id="joinBtn" onclick="joinRoom()">Rejoindre la table</button>
+      </div>
+
+      <div id="hostDivider" class="divider">OU</div>
+
+      <div id="hostSection">
+        <button class="btn btn-red" id="createBtn" onclick="createRoom()">Créer une nouvelle table (Hôte)</button>
+      </div>
+    </div>
+
+    <details>
+      <summary>📜 Règles du jeu & Validation entre joueurs</summary>
+      <ul>
+        <li><strong>Objectif :</strong> Réalisez votre mission secrète pendant le repas sans vous faire démasquer.</li>
+        <li><strong>Validation par les autres (+1 pt) :</strong> Quand vous pensez avoir réussi votre défi, cliquez sur <em>« Demander la validation »</em>. Tous les autres joueurs reçoivent une notification avec l'intitulé de votre carte pour confirmer si vous avez bien joué le jeu !</li>
+        <li><strong>Démasqué (-1 pt) :</strong> Si quelqu'un vous grille en nommant votre mission, déclarez-vous démasqué (ou laissez un autre joueur le signaler) : vous perdez 1 point et piochez une nouvelle carte.</li>
+        <li><strong>Fausse accusation (-1 pt) :</strong> Si un joueur vous accuse à tort, il perd 1 point.</li>
+      </ul>
+    </details>
+  </div>
+
+  <!-- GAME VIEW -->
+  <div id="gameView" class="hidden">
+    <!-- Room info & Share -->
+    <div class="room-bar">
+      <div>
+        <div style="font-size:0.75rem; color:#78350f; font-weight:700;">
+          <span id="connDot" class="status-dot"></span>TABLE <span id="roleLabel"></span>
+        </div>
+        <div class="room-code-display" id="activeRoomCode">----</div>
+      </div>
+      <div class="share-actions">
+        <button class="btn btn-gold btn-sm" onclick="shareInviteLink()">📤 Inviter</button>
+        <button class="btn btn-outline btn-sm" onclick="copyInviteLink()">📋 Lien</button>
+      </div>
+    </div>
+
+    <!-- Incoming Validation Requests from OTHER players -->
+    <div id="validationRequestsContainer"></div>
+
+    <!-- My Secret Card -->
+    <div class="panel">
+      <h2>
+        <span>🃏 Ma carte secrète</span>
+        <span class="badge" id="deckCountBadge">52 restantes</span>
+      </h2>
+
+      <div id="cardVisibleBox" class="secret-card">
+        <div class="card-suit" id="myCardRef">Carte</div>
+        <div class="card-title" id="myCardTitle">Chargement...</div>
+        <p class="card-desc" id="myCardDesc"></p>
+
+        <div id="myPendingBox" class="pending-box hidden">
+          ⏳ En attente de validation par les autres joueurs...
+        </div>
+
+        <div id="myCardActions">
+          <div class="btn-row" style="margin-bottom:8px;">
+            <button class="btn btn-green btn-sm" onclick="requestValidation()">✅ Demander validation (+1)</button>
+            <button class="btn btn-red btn-sm" onclick="reportBusted()">😱 Démasqué (-1)</button>
+          </div>
+          <button class="btn btn-outline btn-sm" onclick="toggleMaskCard(true)">🙈 Masquer mon écran</button>
+        </div>
+      </div>
+
+      <div id="cardMaskedBox" class="card-masked hidden">
+        <p>🔒 Carte secrète masquée</p>
+        <button class="btn btn-gold btn-sm" style="width:auto; padding:10px 20px;" onclick="toggleMaskCard(false)">👁️ Révéler ma mission</button>
+      </div>
+    </div>
+
+    <!-- Shared Scoreboard -->
+    <div class="panel">
+      <h2>
+        <span>🏆 Scores de la table</span>
+        <span class="badge" id="playerCountBadge">1 joueur</span>
+      </h2>
+      <div id="scoreboardList"></div>
+      <div style="font-size:0.78rem; color:var(--muted); margin-top:8px; text-align:center;">
+        Tous les joueurs voient les scores en direct. Utilisez le bouton <strong>⚠️ -1</strong> à côté d'un joueur en cas de fausse accusation.
+      </div>
+    </div>
+
+    <!-- Shared Timer -->
+    <div class="panel">
+      <h2>
+        <span>⏱️ Chronomètre de manche</span>
+        <span class="badge" id="timerStatusBadge">Prêt</span>
+      </h2>
+      <div class="timer-box">
+        <div class="timer-display" id="timerDisplay">07:00</div>
+        <div id="hostTimerControls">
+          <div class="preset-row">
+            <button class="btn btn-outline btn-sm" onclick="setTimerPreset(5)">5 min</button>
+            <button class="btn btn-outline btn-sm" onclick="setTimerPreset(7)">7 min</button>
+            <button class="btn btn-outline btn-sm" onclick="setTimerPreset(10)">10 min</button>
+          </div>
+          <div class="btn-row">
+            <button class="btn btn-green btn-sm" id="startPauseTimerBtn" onclick="toggleTimer()">▶️ Démarrer</button>
+            <button class="btn btn-outline btn-sm" onclick="resetTimer()">🔄 Réinitialiser</button>
+          </div>
+        </div>
+        <div id="guestTimerNote" class="hidden" style="font-size:0.82rem; color:var(--muted);">
+          Synchronisé avec le chronomètre de l'hôte
+        </div>
+      </div>
+    </div>
+
+    <div style="text-align:center; margin-top:10px;">
+      <button class="btn btn-outline btn-sm" style="width:auto;" onclick="leaveGame()">Quitter la table</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script>
+const CARD_TYPES = [
+  { id: 1, ref: "As", title: "Contre-sens", desc: "Contredire systématiquement la personne en face de vous, même sur des évidences, en gardant un visage totalement stoïque." },
+  { id: 2, ref: "2", title: "Le Perroquet", desc: "Répéter discrètement les 3 derniers mots de chaque phrase prononcée par votre voisin de gauche." },
+  { id: 3, ref: "3", title: "L'Incrédule", desc: "Réagir à une anecdote banale de quelqu'un comme si c'était la révélation la plus choquante de l'année." },
+  { id: 4, ref: "4", title: "Le Saboteur de Toast", desc: "Provoquer un « Tchin ! » général toutes les 3 minutes pour n'importe quel prétexte absurde." },
+  { id: 5, ref: "5", title: "Le Traducteur", desc: "Reformuler les propos d'un invité en lui faisant dire exactement l'inverse (« Ah, donc ce que tu veux dire, c'est que... »)." },
+  { id: 6, ref: "6", title: "Le Décalage Horaire", desc: "Répondre à une question posée 5 minutes plus tôt comme si la conversation n'avait jamais avancé." },
+  { id: 7, ref: "7", title: "L'Expert en Tout", desc: "Inventer de fausses statistiques ou anecdotes historiques très précises sur le sujet en cours, avec un aplomb total." },
+  { id: 8, ref: "8", title: "Le Fixateur", desc: "Fixer intensément le front ou l'oreille d'un invité lorsqu'il vous parle, jusqu'à ce qu'il se touche le visage." },
+  { id: 9, ref: "9", title: "Le Voleur de Réplique", desc: "Couper la parole à quelqu'un juste avant sa chute pour finir son histoire à sa place (de préférence mal)." },
+  { id: 10, ref: "10", title: "Le Suspicieux", desc: "Plisser les yeux et répondre « C'est exactement ce que dirait quelqu'un qui cache quelque chose... » à des remarques anodines." },
+  { id: 11, ref: "Valet", title: "Le Majordome Zélé", desc: "Rester debout derrière la chaise d'un invité et commenter chacun de ses gestes à table comme un commentateur sportif." },
+  { id: 12, ref: "Dame", title: "La Drama Queen", desc: "Prendre personnellement une remarque générale (« Tu dis ça parce que c'est moi ? ») avant de passer à autre chose 10 secondes plus tard." },
+  { id: 13, ref: "Roi", title: "Le Maître du Silence", desc: "Imposer le silence d'un geste de la main comme pour faire une grande annonce, attendre 5 secondes, puis dire une banalité absolue." }
+];
+
+const STORAGE_KEY_HOST = "sabotage_noel_host_v2";
+const STORAGE_KEY_CLIENT = "sabotage_noel_client_v2";
+const PEER_PREFIX = "sabotage-noel-2026-";
+
+let peer = null;
+let isHost = false;
+let roomCode = "";
+let myPlayerId = "";
+let myName = "";
+let hostConn = null;
+let clientConns = {}; // playerId -> DataConnection
+let cardMasked = false;
+let timerInterval = null;
+let lastBeepSecond = -1;
+
+// Authoritative Game State (maintained by Host, broadcast to all)
+let gameState = {
+  roomCode: "",
+  deck: [],
+  players: {}, // id -> { id, name, score, card, connected }
+  pendingValidations: {}, // reqId -> { id, playerId, playerName, card, timestamp }
+  timer: {
+    duration: 420,
+    remaining: 420,
+    running: false,
+    endTime: null
+  }
+};
+
+function showToast(msg) {
+  const el = document.getElementById("toast");
+  el.textContent = msg;
+  el.style.display = "block";
+  clearTimeout(el._t);
+  el._t = setTimeout(() => { el.style.display = "none"; }, 3000);
+}
+
+function buildFullDeck() {
+  const deck = [];
+  for (let copy = 1; copy <= 4; copy++) {
+    for (const c of CARD_TYPES) {
+      deck.push({ ...c, uid: `${c.id}-${copy}` });
+    }
+  }
+  for (let i = deck.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [deck[i], deck[j]] = [deck[j], deck[i]];
+  }
+  return deck;
+}
+
+function drawCardFromDeck() {
+  if (!gameState.deck || gameState.deck.length === 0) {
+    gameState.deck = buildFullDeck();
+    showToast("Paquet de 52 cartes remélangé !");
+  }
+  return gameState.deck.pop();
+}
+
+function generateRoomCode() {
+  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  let code = "";
+  for (let i = 0; i < 4; i++) {
+    code += chars.charAt(Math.floor(Math.random() * chars.length));
+  }
+  return code;
+}
+
+function getOrCreatePlayerId() {
+  let id = localStorage.getItem("sabotage_player_uid");
+  if (!id) {
+    id = "p_" + Math.random().toString(36).substring(2, 10);
+    localStorage.setItem("sabotage_player_uid", id);
+  }
+  return id;
+}
+
+// Check URL params & Saved State on Load
+window.addEventListener("DOMContentLoaded", () => {
+  myPlayerId = getOrCreatePlayerId();
+  const savedName = localStorage.getItem("sabotage_player_name");
+  if (savedName) document.getElementById("playerNameInput").value = savedName;
+
+  const params = new URLSearchParams(window.location.search);
+  const urlCode = (params.get("code") || "").trim().toUpperCase();
+  if (urlCode && urlCode.length === 4) {
+    document.getElementById("roomCodeInput").value = urlCode;
+    document.getElementById("inviteCodeText").textContent = urlCode;
+    document.getElementById("inviteBanner").classList.remove("hidden");
+  }
+
+  checkSavedGames();
+});
+
+function checkSavedGames() {
+  const hostRaw = localStorage.getItem(STORAGE_KEY_HOST);
+  const clientRaw = localStorage.getItem(STORAGE_KEY_CLIENT);
+  const banner = document.getElementById("resumeBanner");
+  const details = document.getElementById("resumeDetails");
+
+  if (hostRaw) {
+    try {
+      const data = JSON.parse(hostRaw);
+      const count = Object.keys(data.players || {}).length;
+      details.textContent = `Table ${data.roomCode} (Hôte) • ${count} joueur(s)`;
+      banner.classList.remove("hidden");
+      banner.dataset.mode = "host";
+    } catch (e) {}
+  } else if (clientRaw) {
+    try {
+      const data = JSON.parse(clientRaw);
+      details.textContent = `Table ${data.roomCode} • Joueur : ${data.myName}`;
+      banner.classList.remove("hidden");
+      banner.dataset.mode = "client";
+    } catch (e) {}
+  }
+}
+
+function clearSavedGame() {
+  localStorage.removeItem(STORAGE_KEY_HOST);
+  localStorage.removeItem(STORAGE_KEY_CLIENT);
+  document.getElementById("resumeBanner").classList.add("hidden");
+}
+
+function resumeSavedGame() {
+  const mode = document.getElementById("resumeBanner").dataset.mode;
+  if (mode === "host") {
+    const data = JSON.parse(localStorage.getItem(STORAGE_KEY_HOST));
+    gameState = data;
+    isHost = true;
+    roomCode = gameState.roomCode;
+    const me = gameState.players[myPlayerId];
+    myName = me ? me.name : (document.getElementById("playerNameInput").value.trim() || "Hôte");
+    initHostPeer(roomCode, true);
+  } else if (mode === "client") {
+    const data = JSON.parse(localStorage.getItem(STORAGE_KEY_CLIENT));
+    document.getElementById("playerNameInput").value = data.myName;
+    document.getElementById("roomCodeInput").value = data.roomCode;
+    joinRoom();
+  }
+}
+
+function saveHostState() {
+  if (!isHost) return;
+  try {
+    localStorage.setItem(STORAGE_KEY_HOST, JSON.stringify(gameState));
+  } catch (e) {}
+}
+
+// Wake Lock & Visibility reconnection
+async function requestWakeLock() {
+  try {
+    if ("wakeLock" in navigator) {
+      await navigator.wakeLock.request("screen");
+    }
+  } catch (e) {}
+}
+
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible" && roomCode) {
+    requestWakeLock();
+    if (peer && peer.disconnected) {
+      peer.reconnect();
+    }
+    if (!isHost && (!hostConn || !hostConn.open)) {
+      connectToHost(roomCode);
+    }
+    renderAll();
+  }
+});
+
+// HOST SETUP
+function createRoom() {
+  const name = document.getElementById("playerNameInput").value.trim();
+  if (!name) {
+    showToast("Entrez votre prénom avant de créer la table.");
+    return;
+  }
+  myName = name;
+  localStorage.setItem("sabotage_player_name", myName);
+  isHost = true;
+  roomCode = generateRoomCode();
+
+  gameState = {
+    roomCode: roomCode,
+    deck: buildFullDeck(),
+    players: {},
+    pendingValidations: {},
+    timer: { duration: 420, remaining: 420, running: false, endTime: null }
+  };
+
+  gameState.players[myPlayerId] = {
+    id: myPlayerId,
+    name: myName,
+    score: 0,
+    card: drawCardFromDeck(),
+    connected: true
+  };
+
+  saveHostState();
+  initHostPeer(roomCode, false);
+}
+
+function initHostPeer(code, isResume) {
+  document.getElementById("createBtn").disabled = true;
+  peer = new Peer(PEER_PREFIX + code);
+
+  peer.on("open", () => {
+    enterGameView();
+    requestWakeLock();
+    startTimerLoop();
+    showToast(isResume ? `Table ${code} restaurée !` : `Table ${code} créée !`);
+  });
+
+  peer.on("connection", (conn) => {
+    conn.on("data", (msg) => handleHostMessage(conn, msg));
+    conn.on("close", () => {
+      for (const pid in clientConns) {
+        if (clientConns[pid] === conn) {
+          delete clientConns[pid];
+          if (gameState.players[pid]) {
+            gameState.players[pid].connected = false;
+            broadcastState();
+          }
+        }
+      }
+    });
+  });
+
+  peer.on("error", (err) => {
+    document.getElementById("createBtn").disabled = false;
+    if (err.type === "unavailable-id" && !isResume) {
+      roomCode = generateRoomCode();
+      gameState.roomCode = roomCode;
+      initHostPeer(roomCode, false);
+    } else {
+      showToast("Erreur réseau : " + err.type);
+    }
+  });
+}
+
+function broadcastState() {
+  if (!isHost) return;
+  saveHostState();
+  renderAll();
+  const payload = { type: "STATE_UPDATE", state: gameState };
+  for (const pid in clientConns) {
+    const conn = clientConns[pid];
+    if (conn && conn.open) {
+      conn.send(payload);
+    }
+  }
+}
+
+function handleHostMessage(conn, msg) {
+  if (!msg || !msg.type) return;
+
+  if (msg.type === "JOIN") {
+    const { playerId, name } = msg;
+    clientConns[playerId] = conn;
+    if (gameState.players[playerId]) {
+      gameState.players[playerId].name = name;
+      gameState.players[playerId].connected = true;
+    } else {
+      gameState.players[playerId] = {
+        id: playerId,
+        name: name,
+        score: 0,
+        card: drawCardFromDeck(),
+        connected: true
+      };
+    }
+    broadcastState();
+  }
+
+  if (msg.type === "REQUEST_VALIDATION") {
+    processValidationRequest(msg.playerId);
+  }
+
+  if (msg.type === "VOTE_VALIDATION") {
+    processValidationVote(msg.reqId, msg.voterId, msg.approved);
+  }
+
+  if (msg.type === "REPORT_BUSTED") {
+    processBusted(msg.playerId);
+  }
+
+  if (msg.type === "PENALTY_ACCUSATION") {
+    processFalseAccusation(msg.targetPlayerId, msg.byName);
+  }
+}
+
+// CLIENT SETUP
+function joinRoom() {
+  const name = document.getElementById("playerNameInput").value.trim();
+  const code = document.getElementById("roomCodeInput").value.trim().toUpperCase();
+  if (!name) {
+    showToast("Entrez votre prénom.");
+    return;
+  }
+  if (code.length !== 4) {
+    showToast("Entrez le code à 4 lettres de la table.");
+    return;
+  }
+  myName = name;
+  roomCode = code;
+  isHost = false;
+  localStorage.setItem("sabotage_player_name", myName);
+  localStorage.setItem(STORAGE_KEY_CLIENT, JSON.stringify({ roomCode, myName }));
+
+  document.getElementById("joinBtn").disabled = true;
+  connectToHost(code);
+}
+
+function connectToHost(code) {
+  if (peer) {
+    try { peer.destroy(); } catch (e) {}
+  }
+  peer = new Peer();
+  peer.on("open", () => {
+    hostConn = peer.connect(PEER_PREFIX + code, { reliable: true });
+    hostConn.on("open", () => {
+      hostConn.send({ type: "JOIN", playerId: myPlayerId, name: myName });
+      enterGameView();
+      requestWakeLock();
+      startTimerLoop();
+      showToast(`Connecté à la table ${code} !`);
+    });
+    hostConn.on("data", (msg) => {
+      if (msg.type === "STATE_UPDATE") {
+        gameState = msg.state;
+        renderAll();
+      }
+    });
+    hostConn.on("close", () => {
+      document.getElementById("connDot").classList.add("offline");
+      showToast("Connexion avec l'hôte interrompue...");
+    });
+  });
+
+  peer.on("error", (err) => {
+    document.getElementById("joinBtn").disabled = false;
+    showToast("Impossible de trouver la table " + code);
+  });
+}
+
+function sendToHost(msg) {
+  if (isHost) {
+    handleHostMessage(null, msg);
+  } else if (hostConn && hostConn.open) {
+    hostConn.send(msg);
+  } else {
+    showToast("Reconnexion en cours, réessayez dans 1 seconde...");
+    connectToHost(roomCode);
+  }
+}
+
+// GAME ACTIONS (Validation by OTHER players!)
+function requestValidation() {
+  const me = gameState.players[myPlayerId];
+  if (!me || !me.card) return;
+
+  const otherPlayers = Object.values(gameState.players).filter(p => p.id !== myPlayerId);
+  if (otherPlayers.length === 0) {
+    showToast("Attendez qu'au moins un autre joueur rejoigne la table pour valider !");
+    return;
+  }
+
+  sendToHost({ type: "REQUEST_VALIDATION", playerId: myPlayerId });
+}
+
+function processValidationRequest(playerId) {
+  const p = gameState.players[playerId];
+  if (!p || !p.card) return;
+
+  // Check if already pending
+  const existing = Object.values(gameState.pendingValidations).find(v => v.playerId === playerId);
+  if (existing) return;
+
+  const reqId = "req_" + Date.now() + "_" + Math.random().toString(36).substring(2, 6);
+  gameState.pendingValidations[reqId] = {
+    id: reqId,
+    playerId: p.id,
+    playerName: p.name,
+    card: { ...p.card },
+    timestamp: Date.now()
+  };
+  broadcastState();
+}
+
+function voteValidation(reqId, approved) {
+  sendToHost({
+    type: "VOTE_VALIDATION",
+    reqId: reqId,
+    voterId: myPlayerId,
+    approved: approved
+  });
+}
+
+function processValidationVote(reqId, voterId, approved) {
+  const req = gameState.pendingValidations[reqId];
+  if (!req) return;
+  // Prevent self-validation
+  if (voterId === req.playerId) return;
+
+  const targetPlayer = gameState.players[req.playerId];
+  const voter = gameState.players[voterId];
+  delete gameState.pendingValidations[reqId];
+
+  if (targetPlayer) {
+    if (approved) {
+      targetPlayer.score += 1;
+      targetPlayer.card = drawCardFromDeck();
+    }
+  }
+  broadcastState();
+}
+
+function reportBusted() {
+  if (!confirm("Confirmer que vous avez été démasqué ? (-1 point et nouvelle carte)")) return;
+  sendToHost({ type: "REPORT_BUSTED", playerId: myPlayerId });
+}
+
+function processBusted(playerId) {
+  const p = gameState.players[playerId];
+  if (!p) return;
+  p.score -= 1;
+  p.card = drawCardFromDeck();
+  // Remove any pending validation for this player
+  for (const rid in gameState.pendingValidations) {
+    if (gameState.pendingValidations[rid].playerId === playerId) {
+      delete gameState.pendingValidations[rid];
+    }
+  }
+  broadcastState();
+}
+
+function penalizeFalseAccusation(targetPlayerId) {
+  const target = gameState.players[targetPlayerId];
+  if (!target) return;
+  if (!confirm(`Retirer 1 point à ${target.name} pour fausse accusation ?`)) return;
+  sendToHost({
+    type: "PENALTY_ACCUSATION",
+    targetPlayerId: targetPlayerId,
+    byName: myName
+  });
+}
+
+function processFalseAccusation(targetPlayerId) {
+  const target = gameState.players[targetPlayerId];
+  if (!target) return;
+  target.score -= 1;
+  broadcastState();
+}
+
+// UI RENDERING
+function enterGameView() {
+  document.getElementById("lobbyView").classList.add("hidden");
+  document.getElementById("gameView").classList.remove("hidden");
+  document.getElementById("activeRoomCode").textContent = roomCode;
+  document.getElementById("roleLabel").textContent = isHost ? "• HÔTE" : "• INVITÉ";
+  document.getElementById("connDot").classList.remove("offline");
+
+  if (!isHost) {
+    document.getElementById("hostTimerControls").classList.add("hidden");
+    document.getElementById("guestTimerNote").classList.remove("hidden");
+  }
+  renderAll();
+}
+
+function renderAll() {
+  renderMyCard();
+  renderValidationRequests();
+  renderScoreboard();
+  renderTimer();
+}
+
+function renderMyCard() {
+  const me = gameState.players[myPlayerId];
+  const deckLen = gameState.deck ? gameState.deck.length : 52;
+  document.getElementById("deckCountBadge").textContent = `${deckLen} restante${deckLen > 1 ? "s" : ""}`;
+
+  if (!me || !me.card) return;
+  document.getElementById("myCardRef").textContent = `Carte ${me.card.ref} • Mission secrète`;
+  document.getElementById("myCardTitle").textContent = me.card.title;
+  document.getElementById("myCardDesc").textContent = me.card.desc;
+
+  const isPending = Object.values(gameState.pendingValidations || {}).some(v => v.playerId === myPlayerId);
+  document.getElementById("myPendingBox").classList.toggle("hidden", !isPending);
+  document.getElementById("myCardActions").classList.toggle("hidden", isPending);
+}
+
+function renderValidationRequests() {
+  const container = document.getElementById("validationRequestsContainer");
+  const allReqs = Object.values(gameState.pendingValidations || {});
+  // Only show requests from OTHER players
+  const othersReqs = allReqs.filter(r => r.playerId !== myPlayerId);
+
+  if (othersReqs.length === 0) {
+    container.innerHTML = "";
+    return;
+  }
+
+  container.innerHTML = othersReqs.map(req => `
+    <div class="validation-alert">
+      <h3>🔔 Validation demandée par ${escapeHtml(req.playerName)}</h3>
+      <p><strong>${escapeHtml(req.playerName)}</strong> affirme avoir accompli sa mission sans se faire démasquer :</p>
+      <div class="validation-card-preview">
+        <strong>🃏 ${escapeHtml(req.card.title)} (${escapeHtml(req.card.ref)}) :</strong><br>
+        ${escapeHtml(req.card.desc)}
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-green btn-sm" onclick="voteValidation('${req.id}', true)">👍 Valider (+1 pt)</button>
+        <button class="btn btn-red btn-sm" onclick="voteValidation('${req.id}', false)">👎 Refuser</button>
+      </div>
+    </div>
+  `).join("");
+}
+
+function renderScoreboard() {
+  const players = Object.values(gameState.players || {});
+  players.sort((a, b) => b.score - a.score || a.name.localeCompare(b.name));
+
+  document.getElementById("playerCountBadge").textContent = `${players.length} joueur${players.length > 1 ? "s" : ""}`;
+  const list = document.getElementById("scoreboardList");
+
+  list.innerHTML = players.map((p, idx) => {
+    const isMe = p.id === myPlayerId;
+    const rankClass = idx === 0 && p.score > 0 ? "rank-badge rank-1" : "rank-badge";
+    const scoreClass = p.score < 0 ? "player-score negative" : "player-score";
+    const isPending = Object.values(gameState.pendingValidations || {}).some(v => v.playerId === p.id);
+
+    return `
+      <div class="score-row ${isMe ? "me" : ""}">
+        <div class="player-info">
+          <span class="${rankClass}">${idx + 1}</span>
+          <div>
+            <div class="player-name">
+              ${escapeHtml(p.name)} ${isMe ? "(Vous)" : ""}
+            </div>
+            <div class="player-sub">
+              ${isPending ? "⏳ En attente de validation" : (p.connected ? "🟢 En jeu" : "⚪ Hors ligne")}
+            </div>
+          </div>
+        </div>
+        <div style="display:flex; align-items:center; gap:8px;">
+          <button class="btn btn-outline btn-sm" style="padding:5px 8px; font-size:0.75rem;" title="Fausse accusation (-1 pt)" onclick="penalizeFalseAccusation('${p.id}')">⚠️ -1</button>
+          <div class="${scoreClass}">${p.score} pt${Math.abs(p.score) > 1 ? "s" : ""}</div>
+        </div>
+      </div>
+    `;
+  }).join("");
+}
+
+function toggleMaskCard(mask) {
+  cardMasked = mask;
+  document.getElementById("cardVisibleBox").classList.toggle("hidden", mask);
+  document.getElementById("cardMaskedBox").classList.toggle("hidden", !mask);
+}
+
+// TIMER LOGIC
+function setTimerPreset(minutes) {
+  if (!isHost) return;
+  gameState.timer = {
+    duration: minutes * 60,
+    remaining: minutes * 60,
+    running: false,
+    endTime: null
+  };
+  broadcastState();
+}
+
+function toggleTimer() {
+  if (!isHost) return;
+  const t = gameState.timer;
+  if (t.running) {
+    t.remaining = Math.max(0, Math.ceil((t.endTime - Date.now()) / 1000));
+    t.running = false;
+    t.endTime = null;
+  } else {
+    if (t.remaining <= 0) t.remaining = t.duration;
+    t.running = true;
+    t.endTime = Date.now() + t.remaining * 1000;
+  }
+  broadcastState();
+}
+
+function resetTimer() {
+  if (!isHost) return;
+  gameState.timer.running = false;
+  gameState.timer.endTime = null;
+  gameState.timer.remaining = gameState.timer.duration;
+  broadcastState();
+}
+
+function startTimerLoop() {
+  clearInterval(timerInterval);
+  timerInterval = setInterval(renderTimer, 250);
+}
+
+function renderTimer() {
+  const t = gameState.timer;
+  if (!t) return;
+  let rem = t.remaining;
+  if (t.running && t.endTime) {
+    rem = Math.max(0, Math.ceil((t.endTime - Date.now()) / 1000));
+    if (rem === 0 && isHost && t.running) {
+      t.running = false;
+      t.remaining = 0;
+      t.endTime = null;
+      broadcastState();
+      playEndSound();
+    }
+  }
+
+  const mins = String(Math.floor(rem / 60)).padStart(2, "0");
+  const secs = String(rem % 60).padStart(2, "0");
+  const disp = document.getElementById("timerDisplay");
+  disp.textContent = `${mins}:${secs}`;
+  disp.classList.toggle("urgent", t.running && rem <= 30 && rem > 0);
+
+  const statusBadge = document.getElementById("timerStatusBadge");
+  statusBadge.textContent = t.running ? "En cours" : (rem === 0 ? "Terminé !" : "En pause");
+
+  if (isHost) {
+    document.getElementById("startPauseTimerBtn").textContent = t.running ? "⏸️ Pause" : "▶️ Démarrer";
+  }
+
+  if (t.running && rem === 0 && lastBeepSecond !== 0) {
+    lastBeepSecond = 0;
+    playEndSound();
+  } else if (rem > 0) {
+    lastBeepSecond = rem;
+  }
+}
+
+function playEndSound() {
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    [523.25, 659.25, 783.99].forEach((freq, i) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.frequency.value = freq;
+      osc.type = "triangle";
+      gain.gain.setValueAtTime(0.2, ctx.currentTime + i * 0.18);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + i * 0.18 + 0.4);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(ctx.currentTime + i * 0.18);
+      osc.stop(ctx.currentTime + i * 0.18 + 0.4);
+    });
+  } catch (e) {}
+}
+
+// SHARE INVITE LINK
+function buildInviteUrl() {
+  const url = new URL(window.location.href);
+  url.searchParams.set("code", roomCode);
+  return url.toString();
+}
+
+function shareInviteLink() {
+  const inviteUrl = buildInviteUrl();
+  if (navigator.share) {
+    navigator.share({
+      title: "Sabotage à Table — Jeu de Noël",
+      text: `Rejoins ma table de jeu de Noël (Code : ${roomCode}) :`,
+      url: inviteUrl
+    }).catch(() => {});
+  } else {
+    copyInviteLink();
+  }
+}
+
+function copyInviteLink() {
+  const inviteUrl = buildInviteUrl();
+  navigator.clipboard.writeText(inviteUrl).then(() => {
+    showToast("Lien d'invitation copié !");
+  }).catch(() => {
+    showToast("Code de la table : " + roomCode);
+  });
+}
+
+function leaveGame() {
+  if (!confirm("Quitter la table en cours ?")) return;
+  if (isHost) localStorage.removeItem(STORAGE_KEY_HOST);
+  else localStorage.removeItem(STORAGE_KEY_CLIENT);
+  window.location.href = window.location.pathname;
+}
+
+function escapeHtml(str) {
+  return String(str)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+</script>
+</body>
+</html>
